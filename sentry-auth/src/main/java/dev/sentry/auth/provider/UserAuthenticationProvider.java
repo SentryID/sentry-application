@@ -101,10 +101,24 @@ public class UserAuthenticationProvider implements AuthenticationProvider {
      * @return o resultado, o usuário (quando existe) e o sistema (quando existe)
      */
     AttemptOutcome evaluate(String username, String password, String clientId) {
-        ExternalSystem system = clientId == null ? null : systemRepository.findByExternalCode(clientId);
-        User user = username == null ? null : userRepository.findByUsernameIgnoreCase(username);
-        CredentialVerifier verifier = user == null ? null : verifiers.get(user.getAuthenticationType());
-        var verification = verifier != null ? verifier.verify(user, password) : simulateVerification(password);
+        ExternalSystem system = null;
+        if (clientId != null) {
+            system = systemRepository.findByExternalCode(clientId);
+        }
+        User user = null;
+        if (username != null) {
+            user = userRepository.findByUsernameIgnoreCase(username);
+        }
+        CredentialVerifier verifier = null;
+        if (user != null) {
+            verifier = verifiers.get(user.getAuthenticationType());
+        }
+        CredentialVerifier.Verification verification;
+        if (verifier != null) {
+            verification = verifier.verify(user, password);
+        } else {
+            verification = simulateVerification(password);
+        }
 
         AttemptResult result;
         if (user == null) {

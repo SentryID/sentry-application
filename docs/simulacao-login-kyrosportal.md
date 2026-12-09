@@ -49,8 +49,9 @@ erDiagram
 docker compose up -d postgres
 ```
 
-Suba o `sentry-auth` (porta `8081`), pela IDE ou por `docker compose up -d sentry-auth`. O Flyway cria as tabelas
-na primeira subida, e o SQL do próximo passo depende delas.
+Suba o `sentry-auth` (porta `8081`), pela IDE ou por `docker compose up -d sentry-auth`. As tabelas precisam
+existir antes, e o SQL do próximo passo depende delas: o postgres do Compose as cria num volume vazio; em outro
+banco, rode `sentry-api/src/main/resources/db/schema.sql`.
 
 ## Passo 2 — Inserir os dados
 

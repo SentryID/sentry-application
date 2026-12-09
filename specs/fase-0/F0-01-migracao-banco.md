@@ -4,6 +4,8 @@
 - **Status:** Proposto
 - **Depende de:** —
 
+> **Atualização:** o Flyway foi removido do projeto. O schema fica em `sentry-api/src/main/resources/db/schema.sql`, aplicado pelos testes e pelo Compose num banco vazio; as regras abaixo sobre migrações ficam como histórico.
+
 ## Contexto
 
 A migração `V1__initial_schema.sql` do `sentry-api` não roda num PostgreSQL vazio: `role_actions.cd_action` é `BIGINT`, mas referencia `actions.cd_action`, que é `VARCHAR(255)`. Os serviços usam `ddl-auto: validate`, então também não sobem. Hoje o código vive no branch `init`; o `main` só tem o commit inicial.

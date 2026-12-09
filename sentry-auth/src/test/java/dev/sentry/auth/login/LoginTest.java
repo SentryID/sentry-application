@@ -75,7 +75,10 @@ class LoginTest {
     }
 
     private ResultActions directLogin(String clientId, String secret, String password, String scope) throws Exception {
-        String scopeField = scope == null ? "" : ", \"scope\": \"" + scope + "\"";
+        String scopeField = "";
+        if (scope != null) {
+            scopeField = ", \"scope\": \"" + scope + "\"";
+        }
         return mockMvc.perform(post("/api/v1/auth/login").with(httpBasic(clientId, secret))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"username\": \"direct.user\", \"password\": \"" + password + "\"" + scopeField + "}"));

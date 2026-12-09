@@ -14,21 +14,10 @@ import org.springframework.transaction.annotation.Transactional;
 @SpringBootTest
 @Import(TestcontainersConfiguration.class)
 @Transactional
-class SchemaMigrationTest {
+class SchemaTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
-
-    @Test
-    void allMigrationsAreAppliedSuccessfully() {
-        Integer failed = jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM flyway_schema_history WHERE NOT success", Integer.class);
-        Integer applied = jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM flyway_schema_history WHERE version IN ('1', '2')", Integer.class);
-
-        assertEquals(0, failed);
-        assertEquals(2, applied);
-    }
 
     // tarefa 1.1: tabelas da Fase 1 (F1-01, F1-03, F1-09)
     @Test

@@ -106,7 +106,10 @@ public class BootstrapService implements ApplicationRunner {
         roleRepository.save(role);
 
         boolean generated = properties.password() == null || properties.password().isBlank();
-        String password = generated ? generatePassword() : properties.password();
+        String password = properties.password();
+        if (generated) {
+            password = generatePassword();
+        }
 
         User admin = new User();
         admin.setName("Administrador");

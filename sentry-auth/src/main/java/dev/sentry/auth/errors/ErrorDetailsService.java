@@ -27,7 +27,9 @@ public class ErrorDetailsService {
     public ProblemDetail problem(HttpServletRequest request) {
         Object code = request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE);
         HttpStatus status = HttpStatus.resolve(code instanceof Integer value ? value : 500);
-        status = status == null ? HttpStatus.INTERNAL_SERVER_ERROR : status;
+        if (status == null) {
+            status = HttpStatus.INTERNAL_SERVER_ERROR;
+        }
         Object message = request.getAttribute(RequestDispatcher.ERROR_MESSAGE);
         Matcher parameter = OAUTH_PARAMETER.matcher(message == null ? "" : message.toString());
         String detail = switch (status) {

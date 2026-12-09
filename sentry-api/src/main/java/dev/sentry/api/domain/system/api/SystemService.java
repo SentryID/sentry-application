@@ -63,7 +63,10 @@ public class SystemService {
         ExternalSystem system = systemMapper.toEntity(systemRequest);
         replaceRedirectUris(system, UriType.LOGIN, systemRequest.redirectUris());
         replaceRedirectUris(system, UriType.LOGOUT, systemRequest.postLogoutRedirectUris());
-        String secret = system.getClientType() == ClientType.CONFIDENTIAL ? newSecret(system) : null;
+        String secret = null;
+        if (system.getClientType() == ClientType.CONFIDENTIAL) {
+            secret = newSecret(system);
+        }
         systemRepository.save(system);
         return new SystemRest.ClientCredentials(system.getExternalCode(), secret);
     }
@@ -154,7 +157,9 @@ public class SystemService {
     private static void validateRedirectUri(String value) {
         URI uri = null;
         try {
-            uri = value == null ? null : new URI(value);
+            if (value != null) {
+                uri = new URI(value);
+            }
         } catch (URISyntaxException e) {
             // tratada abaixo como URI inválida
         }

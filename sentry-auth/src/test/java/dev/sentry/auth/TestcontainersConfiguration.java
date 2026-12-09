@@ -5,13 +5,13 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.context.annotation.Bean;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
-/** PostgreSQL real para os testes de integração, na mesma versão do ambiente local. */
+/** PostgreSQL real para os testes de integração, na mesma versão do ambiente local, com o schema de db/schema.sql. */
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
 
     @Bean
     @ServiceConnection
     PostgreSQLContainer postgresContainer() {
-        return new PostgreSQLContainer("postgres:17-alpine");
+        return new PostgreSQLContainer("postgres:17-alpine").withInitScript("db/schema.sql");
     }
 }

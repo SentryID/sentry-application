@@ -4,7 +4,7 @@ Aplicação open source de autenticação e autorização. Módulos:
 
 - `sentry-auth` (porta 8081): autenticação (OAuth 2.1 / OpenID Connect), só API: a tela de login é um front-end separado, servido na mesma origem por um proxy.
 - `sentry-backend` (porta 8080): cadastro de organizações, sistemas, usuários e permissões.
-- `sentry-api`: código compartilhado (entidades, serviços, migrações Flyway).
+- `sentry-api`: código compartilhado (entidades, serviços, schema do banco em `db/schema.sql`).
 
 Para integrar um sistema (cadastro, login por PKCE ou direto, tokens e logout), veja [docs/integracao_frontend.md](docs/integracao_frontend.md). O passo a passo do login, com requisições, respostas e os tokens explicados, está em [docs/jornada-de-autenticacao.md](docs/jornada-de-autenticacao.md). Para conferir a senha num LDAP, preencha `SENTRY_LDAP_URL` e `SENTRY_LDAP_BASE` (veja [docs/provedor-ldap.md](docs/provedor-ldap.md)). Um exemplo completo de login local, com SQL e requisição, está em [docs/simulacao-login-kyrosportal.md](docs/simulacao-login-kyrosportal.md).
 

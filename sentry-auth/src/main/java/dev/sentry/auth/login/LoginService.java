@@ -123,14 +123,21 @@ public class LoginService {
 
     // RN-F1-11.2 e RN-F1-11.3: só cliente confidencial, com o segredo certo
     private RegisteredClient authenticateClient(String clientId, String clientSecret) {
-        RegisteredClient client = clientId == null ? null : registeredClientRepository.findByClientId(clientId);
+        if (clientId == null) {
+            throw invalidClient();
+        }
+        RegisteredClient client = registeredClientRepository.findByClientId(clientId);
         boolean authenticated = client != null && client.getClientSecret() != null
                 && client.getClientAuthenticationMethods().stream().anyMatch(SECRET_METHODS::contains)
                 && passwordService.verify(clientSecret, client.getClientSecret()).matches();
         if (!authenticated) {
-            throw new LoginException(HttpStatus.UNAUTHORIZED, "invalid_client", "Falha na autenticação do sistema");
+            throw invalidClient();
         }
         return client;
+    }
+
+    private static LoginException invalidClient() {
+        return new LoginException(HttpStatus.UNAUTHORIZED, "invalid_client", "Falha na autenticação do sistema");
     }
 
     private Authentication authenticateUser(LoginRest.LoginRequest request, String clientId, String ipAddress,
@@ -226,7 +233,10 @@ public class LoginService {
 
     // RN-F1-11.4
     private static Set<String> requestedScopes(String scope) {
-        String value = scope == null || scope.isBlank() ? DEFAULT_SCOPE : scope;
+        String value = DEFAULT_SCOPE;
+        if (scope != null && !scope.isBlank()) {
+            value = scope;
+        }
         return new LinkedHashSet<>(Arrays.asList(value.trim().split("\\s+")));
     }
 }

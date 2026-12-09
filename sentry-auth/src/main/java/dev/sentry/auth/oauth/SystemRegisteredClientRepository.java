@@ -7,6 +7,8 @@ import dev.sentry.api.domain.system.ExternalSystem.UriType;
 import dev.sentry.api.domain.system.api.SystemRepository;
 import java.time.Duration;
 import java.util.Arrays;
+
+import org.jspecify.annotations.NonNull;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
@@ -52,7 +54,7 @@ public class SystemRegisteredClientRepository implements RegisteredClientReposit
      * @return o cliente, ou {@code null} se o sistema não puder autenticar
      */
     @Override
-    public RegisteredClient findByClientId(String clientId) {
+    public RegisteredClient findByClientId(@NonNull String clientId) {
         ExternalSystem system = systemRepository.findByExternalCode(clientId);
         if (system == null || !system.getIsActive() || system.getIsDeleted()
                 || !system.getOrganization().getIsActive() || system.getOrganization().getIsDeleted()) {

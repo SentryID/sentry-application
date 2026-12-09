@@ -35,7 +35,10 @@ public class PasswordService {
         if (rawPassword == null || storedHash == null || !passwordEncoder.matches(rawPassword, storedHash)) {
             return new Verification(false, null);
         }
-        String upgradedHash = passwordEncoder.upgradeEncoding(storedHash) ? passwordEncoder.encode(rawPassword) : null;
+        String upgradedHash = null;
+        if (passwordEncoder.upgradeEncoding(storedHash)) {
+            upgradedHash = passwordEncoder.encode(rawPassword);
+        }
         return new Verification(true, upgradedHash);
     }
 

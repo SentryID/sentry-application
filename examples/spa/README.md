@@ -12,10 +12,11 @@ estar no ar em `SENTRY_LOGIN_URL`, na mesma origem do `sentry-auth` (ver a seç�
 
 ## Rodar
 
-1. Suba o ambiente com o seed de desenvolvimento:
+1. Suba o ambiente e aplique o seed de desenvolvimento (`docs/exemplos/dev-seed.sql`):
 
    ```bash
-   SPRING_PROFILES_ACTIVE=dev docker compose up --build
+   docker compose up --build -d
+   docker compose exec -T postgres psql -U sentry -d sentry < docs/exemplos/dev-seed.sql
    ```
 
 2. Crie um usuário com senha e dê a ele o papel `SYS001.VIEWER` (o seed não traz senhas):

@@ -1,6 +1,6 @@
--- Dados fictícios para desenvolvimento. Só entra no perfil `dev` (ver application-dev.yaml).
+-- Dados fictícios para desenvolvimento, usados por examples/spa. Rode manualmente depois do db/schema.sql.
 -- Nenhuma senha aqui: o usuário de exemplo recebe senha pelo bootstrap/API, sempre com hash.
--- Idempotente: pode ser reaplicado pelo Flyway sempre que este arquivo mudar.
+-- Idempotente: pode ser reaplicado.
 
 INSERT INTO organizations (name, external_code, uuid, is_active, is_deleted, created_by, created_at, updated_by, updated_at)
 VALUES ('Acme Exemplo', 'ACME', gen_random_uuid(), TRUE, FALSE, 'seed', now(), 'seed', now())

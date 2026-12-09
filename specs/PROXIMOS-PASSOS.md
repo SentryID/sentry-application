@@ -110,7 +110,7 @@ Pendências que ficam com o usuário:
 Notas da 1.13:
 
 - O SPA de exemplo não roda na CI (precisaria baixar um navegador); o teste automatizado com biblioteca genérica é o `EndToEndOidcTest`.
-- O Compose repassa `SPRING_PROFILES_ACTIVE` para os serviços; com `dev`, o seed de exemplo é aplicado.
+- O Compose repassa `SPRING_PROFILES_ACTIVE` para os serviços. (O seed de exemplo deixou de ser aplicado pelo perfil `dev` quando o Flyway saiu: hoje é `docs/exemplos/dev-seed.sql`, rodado à mão.)
 
 Notas da 1.11:
 
@@ -188,6 +188,4 @@ Decisões da 0.4 que valem revisar:
 
 ## Observação
 
-Como a 0.6 alterou a `V1` (remoção de `salt`), um banco de desenvolvimento criado antes dela acusa erro de checksum no Flyway: basta recriá-lo.
-
-Um banco que já subiu com o perfil `dev` acusa erro de validação do Flyway se for aberto sem esse perfil, porque a migração `R__dev_seed` não é mais encontrada. Para banco descartável de desenvolvimento isso basta; se incomodar, configurar `spring.flyway.ignore-migration-patterns`.
+O Flyway foi removido do projeto: o schema fica em `sentry-api/src/main/resources/db/schema.sql` e o seed de exemplo em `docs/exemplos/dev-seed.sql`, ambos aplicados à mão fora dos testes e do Compose. A `flyway_schema_history` de bancos antigos pode ser apagada (`docs/exemplos/drop-all.sql` já a inclui).

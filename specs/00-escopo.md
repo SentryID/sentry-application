@@ -62,4 +62,4 @@ Ao fim da Fase 2, as contas e a administração estão protegidas: a API de cada
 | D-02 | Usar o Authorization Server do Spring Security (Spring Authorization Server) em vez de implementar os fluxos à mão | Implementação mantida e testada dos endpoints OAuth/OIDC |
 | D-03 | Tokens JWT assinados com RS256 | Suporte universal nas bibliotecas OIDC |
 | D-04 | Hash de senha Argon2id | Recomendação atual da OWASP |
-| D-05 | Banco único PostgreSQL com migrações Flyway no `sentry-api` | Já é a estrutura do repositório |
+| D-05 | Banco único PostgreSQL com o schema em `sentry-api/src/main/resources/db/schema.sql`, sem migrações automáticas | O Flyway foi removido; o schema do banco é mantido à mão |

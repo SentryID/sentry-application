@@ -61,7 +61,10 @@ public class SessionService {
      */
     public SessionRest.Context context(HttpServletRequest request) {
         String clientId = requestedClientId(request);
-        ExternalSystem system = clientId == null ? null : systemRepository.findByExternalCode(clientId);
+        ExternalSystem system = null;
+        if (clientId != null) {
+            system = systemRepository.findByExternalCode(clientId);
+        }
         return new SessionRest.Context(system == null ? null : clientId, system == null ? null : system.getDescription());
     }
 
@@ -134,7 +137,10 @@ public class SessionService {
     // client_id do pedido de autorização que levou à tela, guardado na sessão pelo Spring Security
     private static String requestedClientId(HttpServletRequest request) {
         SavedRequest saved = REQUEST_CACHE.getRequest(request, null);
-        String[] clientIds = saved == null ? null : saved.getParameterValues("client_id");
+        if (saved == null) {
+            return null;
+        }
+        String[] clientIds = saved.getParameterValues("client_id");
         return clientIds == null || clientIds.length == 0 ? null : clientIds[0];
     }
 }

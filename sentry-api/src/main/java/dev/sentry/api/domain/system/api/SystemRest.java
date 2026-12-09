@@ -84,7 +84,7 @@ public interface SystemRest {
             @NotBlank String description,
             @Schema(description = "URL do sistema", example = "https://portal.sentry.dev")
             String url,
-            @Schema(description = "Escopos permitidos, separados por espaço: openid, profile, email, offline_access", example = "openid profile email")
+            @Schema(description = "Escopos permitidos, separados por espaço: openid, profile, email, offline_access, roles", example = "openid profile email")
             String scopes,
             @Schema(description = "Tipo de cliente OAuth: PUBLIC (SPA/mobile) ou CONFIDENTIAL (com backend e segredo)", example = "CONFIDENTIAL", requiredMode = RequiredMode.REQUIRED)
             @NotNull ClientType clientType,
@@ -106,7 +106,7 @@ public interface SystemRest {
             @NotBlank String description,
             @Schema(description = "URL do sistema", example = "https://portal.sentry.dev")
             String url,
-            @Schema(description = "Escopos permitidos, separados por espaço: openid, profile, email, offline_access", example = "openid profile email")
+            @Schema(description = "Escopos permitidos, separados por espaço: openid, profile, email, offline_access, roles", example = "openid profile email")
             String scopes,
             @Schema(description = "Tipo de cliente OAuth: PUBLIC (SPA/mobile) ou CONFIDENTIAL (com backend e segredo)", example = "CONFIDENTIAL")
             ClientType clientType,

@@ -135,6 +135,16 @@ class SystemServiceTest {
         verify(systemRepository, never()).save(any());
     }
 
+    // RN-F2-06.1
+    @Test
+    void saveAcceptsRolesScope() {
+        mapToEntity(ClientType.PUBLIC);
+
+        systemService.save(saveRequest(ClientType.PUBLIC, "openid roles", List.of()));
+
+        verify(systemRepository).save(any());
+    }
+
     // CA-F1-01.4
     @Test
     void rotateClientSecretReplacesHash() {

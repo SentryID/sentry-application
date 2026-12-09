@@ -1,5 +1,8 @@
 package dev.sentry.auth.oauth;
 
+import dev.sentry.api.domain.access.roleuser.api.RoleUserRepository;
+import dev.sentry.api.domain.system.ExternalSystem;
+import dev.sentry.api.domain.system.api.SystemRepository;
 import dev.sentry.api.domain.user.User;
 import dev.sentry.api.domain.user.api.UserRepository;
 import java.util.LinkedHashMap;
@@ -19,14 +22,21 @@ import org.springframework.stereotype.Component;
 public class UserInfoMapper implements Function<OidcUserInfoAuthenticationContext, OidcUserInfo> {
 
     private final UserRepository userRepository;
+    private final SystemRepository systemRepository;
+    private final RoleUserRepository roleUserRepository;
 
-    public UserInfoMapper(UserRepository userRepository) {
+    public UserInfoMapper(UserRepository userRepository, SystemRepository systemRepository,
+            RoleUserRepository roleUserRepository) {
         this.userRepository = userRepository;
+        this.systemRepository = systemRepository;
+        this.roleUserRepository = roleUserRepository;
     }
 
     /**
      * Monta os claims do usuário dono do access token: sempre {@code sub}; com {@code profile}, {@code name} e
-     * {@code preferred_username}; com {@code email}, {@code email} (RN-F1-08.2, .3).
+     * {@code preferred_username}; com {@code email}, {@code email} (RN-F1-08.2, .3); com {@code roles}, o
+     * {@code system_role} de todos os papéis ativos do usuário no sistema do token, sem o limite do access token
+     * (RN-F2-06.3, .5).
      *
      * @param context access token já validado, com escopo {@code openid}
      * @return os claims
@@ -48,6 +58,11 @@ public class UserInfoMapper implements Function<OidcUserInfoAuthenticationContex
         }
         if (scopes.contains(OidcScopes.EMAIL)) {
             claims.put("email", user.getEmail());
+        }
+        if (scopes.contains(TokenClaimsCustomizer.ROLES_SCOPE)) {
+            // o id do cliente registrado é o external_code do sistema
+            ExternalSystem system = systemRepository.findByExternalCode(context.getAuthorization().getRegisteredClientId());
+            claims.put("roles", roleUserRepository.findActiveSystemRoles(user.getId(), system.getId()));
         }
         return new OidcUserInfo(claims);
     }

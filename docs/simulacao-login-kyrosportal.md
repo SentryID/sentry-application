@@ -29,8 +29,9 @@ Para o `juliang` entrar no `KYROSPORTAL`, o `UserAuthenticationProvider` confere
 
 No login direto, o sistema também precisa se autenticar com o próprio segredo e ser **confiável** (`is_trusted`).
 
-A permissão `PORTAL.PONTO` **não influencia o login e não vai no token**: o access token não leva papéis nem ações
-(RN-F1-05.8). Ela fica gravada para ser consultada no banco (veja a conferência no fim do SQL).
+Com o escopo `roles`, o access token leva o grupo `PORTAL.COLABORADOR` no claim `roles` (F2-06, veja o
+[passo 4](#passo-4--conferir-os-papéis-no-token)). A permissão `PORTAL.PONTO` **não influencia o login e não vai no
+token** (RN-F2-06.6): cabe ao KYROSPORTAL traduzir o papel nas permissões dele.
 
 ```mermaid
 erDiagram
@@ -106,7 +107,7 @@ POST http://localhost:8081/api/v1/auth/login
 Authorization: Basic S1lST1NQT1JUQUw6a3lyb3MtcG9ydGFsLXNlZ3JlZG8tbG9jYWw=
 Content-Type: application/json
 
-{"username": "juliang", "password": "Kyros@123", "scope": "openid profile email offline_access"}
+{"username": "juliang", "password": "Kyros@123", "scope": "openid profile email offline_access roles"}
 ```
 
 O mesmo com `curl`:
@@ -115,7 +116,7 @@ O mesmo com `curl`:
 curl -i -X POST http://localhost:8081/api/v1/auth/login \
   -u 'KYROSPORTAL:kyros-portal-segredo-local' \
   -H 'Content-Type: application/json' \
-  -d '{"username": "juliang", "password": "Kyros@123", "scope": "openid profile email offline_access"}'
+  -d '{"username": "juliang", "password": "Kyros@123", "scope": "openid profile email offline_access roles"}'
 ```
 
 Resposta esperada (`200`):
@@ -127,7 +128,7 @@ Resposta esperada (`200`):
   "expires_in": 900,
   "id_token": "eyJ...",
   "refresh_token": "...",
-  "scope": "openid profile email offline_access"
+  "scope": "openid profile email offline_access roles"
 }
 ```
 
@@ -143,7 +144,81 @@ O sistema também tem a URI `http://localhost:4200/callback`, então o fluxo com
 passo com `code_verifier` e `code_challenge` está na [jornada de autenticação](jornada-de-autenticacao.md); use
 `client_id=KYROSPORTAL` e `redirect_uri=http://localhost:4200/callback`.
 
-## Passo 4 — Conferir o registro da tentativa
+## Passo 4 — Conferir os papéis no token
+
+Com o escopo `roles` no login, o payload do `access_token` traz:
+
+```json
+{
+  "sub": "<uuid do juliang>",
+  "aud": "KYROSPORTAL",
+  "client_id": "KYROSPORTAL",
+  "org": "<uuid da KYROS>",
+  "scope": ["openid", "profile", "email", "offline_access", "roles"],
+  "roles": ["PORTAL.COLABORADOR"]
+}
+```
+
+O `id_token` **não** leva `roles` (RN-F2-06.4). Sem o escopo `roles` no pedido, o claim não aparece (CA-F2-06.2).
+
+Para decodificar o payload sem sair do terminal (Git Bash):
+
+```bash
+cut -d. -f2 <<< "$ACCESS_TOKEN" | tr '_-' '/+' | base64 -d 2>/dev/null; echo
+```
+
+O `/userinfo` devolve a lista lida do banco na hora, não do token (RN-F2-06.3):
+
+```bash
+curl -s http://localhost:8081/userinfo -H "Authorization: Bearer $ACCESS_TOKEN"
+```
+
+```json
+{"sub": "<uuid do juliang>", "name": "Julian G", "preferred_username": "juliang", "email": "juliang@kyros.local",
+ "roles": ["PORTAL.COLABORADOR"]}
+```
+
+### Papel novo, papel desativado e refresh
+
+1. Crie um segundo grupo e coloque o juliang nele:
+
+   ```sql
+   INSERT INTO roles (id_system, id_organization, system_role, role_type, uuid, is_active, is_deleted)
+   SELECT id_system, id_organization, 'PORTAL.GESTOR', 'ACCESS', gen_random_uuid(), TRUE, FALSE
+   FROM systems WHERE external_code = 'KYROSPORTAL';
+   INSERT INTO role_users (id_role, id_user, is_active, is_deleted)
+   SELECT r.id_role, u.id_user, TRUE, FALSE FROM roles r, users u
+   WHERE r.system_role = 'PORTAL.GESTOR' AND u.username = 'juliang';
+   ```
+
+2. O **token que você já tem não muda**: ele vale como foi emitido, até 15 minutos. O `/userinfo` já mostra
+   `["PORTAL.COLABORADOR", "PORTAL.GESTOR"]`.
+3. Renove os tokens com o `refresh_token`. O access token novo já traz os dois papéis:
+
+   ```bash
+   curl -s -X POST http://localhost:8081/oauth2/token -u 'KYROSPORTAL:kyros-portal-segredo-local'      -d grant_type=refresh_token -d "refresh_token=$REFRESH_TOKEN"
+   ```
+
+4. Desative o grupo (`UPDATE roles SET is_active = FALSE WHERE system_role = 'PORTAL.GESTOR';`): o `/userinfo` deixa
+   de mostrá-lo na hora, e o próximo refresh emite um token sem ele (CA-F2-06.3).
+5. Para limpar: `DELETE FROM role_users WHERE id_role = (SELECT id_role FROM roles WHERE system_role = 'PORTAL.GESTOR');`
+   e `DELETE FROM roles WHERE system_role = 'PORTAL.GESTOR';`.
+
+Papéis de outros sistemas nunca aparecem no token do KYROSPORTAL. Acima de 50 papéis, o token leva só
+`roles_overflow: true`, e a lista completa sai do `/userinfo` (RN-F2-06.5).
+
+### O que o backend do KYROSPORTAL faz com o token
+
+1. Confere a assinatura com a chave do `http://localhost:8081/oauth2/jwks` (pelo `kid` do cabeçalho).
+2. Confere `iss = http://localhost:8081`, `aud` contém `KYROSPORTAL`, cabeçalho `typ = at+jwt` e `exp` no futuro.
+3. Lê `roles` e traduz cada papel nas permissões do portal (por exemplo, `PORTAL.COLABORADOR` → `PORTAL.PONTO`). Se
+   vier `roles_overflow`, consulta o `/userinfo`.
+
+No Spring, os passos 1 e 2 são um `spring-boot-starter-oauth2-resource-server` com
+`spring.security.oauth2.resourceserver.jwt.issuer-uri=http://localhost:8081` e um validador de `aud`; o 3 é um
+`JwtAuthenticationConverter` que lê o claim `roles` como authorities.
+
+## Passo 5 — Conferir o registro da tentativa
 
 Toda tentativa, com sucesso ou não, vira uma linha em `access_logs` com o motivo real:
 
@@ -169,6 +244,7 @@ sempre a mesma (RN-F1-02.3).
 | Segredo do sistema errado | `-u 'KYROSPORTAL:outro'` | `401 invalid_client` | sem registro: o usuário nem chega a ser conferido |
 | Sistema não confiável | `UPDATE systems SET is_trusted = FALSE WHERE external_code = 'KYROSPORTAL';` | `403 unauthorized_client` | sem registro |
 | Escopo não cadastrado | `"scope": "openid admin"` | `400 invalid_scope` | sem registro |
+| Sistema sem o escopo `roles` | `UPDATE systems SET scopes = 'openid profile' WHERE external_code = 'KYROSPORTAL';` e login com `roles` | `400 invalid_scope` | sem registro |
 
 Depois de cada cenário, desfaça a mudança (troque `FALSE` por `TRUE`).
 

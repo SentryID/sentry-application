@@ -14,8 +14,13 @@ Content-Type: application/json
 {
   "username": "juliang",
   "password": "Kyros@123",
-  "scope": "openid profile email offline_access"
+  "scope": "openid profile email offline_access roles"
 }
+
+### Papéis atuais no /userinfo (F2-06): cole o access_token da resposta acima
+
+GET {{sentryAuth}}/userinfo
+Authorization: Bearer <cole aqui o access_token>
 
 ### Senha errada: 401 invalid_grant e INVALID_CREDENTIALS em access_logs
 

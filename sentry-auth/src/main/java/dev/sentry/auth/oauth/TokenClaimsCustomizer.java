@@ -6,6 +6,7 @@ import dev.sentry.api.domain.system.api.SystemRepository;
 import dev.sentry.api.domain.user.User;
 import dev.sentry.api.domain.user.api.UserRepository;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,6 +32,12 @@ public class TokenClaimsCustomizer implements OAuth2TokenCustomizer<JwtEncodingC
      */
     public static final String LOGIN_TIME_ATTRIBUTE = "sentry.login_time";
 
+    /** Escopo que libera o claim {@code roles} (RN-F2-06.1). */
+    public static final String ROLES_SCOPE = "roles";
+
+    /** Máximo de papéis no access token; acima disso vai {@code roles_overflow} (RN-F2-06.5). */
+    static final int MAX_ROLES_IN_TOKEN = 50;
+
     private static final Logger log = LoggerFactory.getLogger(TokenClaimsCustomizer.class);
 
     private final UserRepository userRepository;
@@ -49,8 +56,11 @@ public class TokenClaimsCustomizer implements OAuth2TokenCustomizer<JwtEncodingC
     /**
      * Completa os claims. No access token: {@code typ=at+jwt}, {@code client_id} e {@code org} (RN-F1-05.1, .2). No ID
      * token: {@code name} e {@code preferred_username} com o escopo {@code profile}, {@code email} com o escopo
-     * {@code email}, e a vida configurada (RN-F1-05.3, .7). O access token nunca leva e-mail, papéis nem ações
-     * (RN-F1-05.8). Registra a emissão no log, sem o token (RN-F1-10.7).
+     * {@code email}, e a vida configurada (RN-F1-05.3, .7). O access token nunca leva e-mail nem ações (RN-F1-05.8,
+     * RN-F2-06.6); com o escopo {@code roles}, leva o claim {@code roles} com o {@code system_role} dos papéis ativos
+     * do usuário neste sistema, ou {@code roles_overflow: true} se passarem de {@value #MAX_ROLES_IN_TOKEN}
+     * (RN-F2-06.2, .5). O ID token nunca leva papéis (RN-F2-06.4). Registra a emissão no log, sem o token
+     * (RN-F1-10.7).
      *
      * @param context token em montagem; o {@code sub} já é o {@code uuid} do usuário (RN-F1-05.4)
      * @throws OAuth2AuthenticationException {@code invalid_grant} se o usuário estiver inativo ou excluído, o que
@@ -70,13 +80,21 @@ public class TokenClaimsCustomizer implements OAuth2TokenCustomizer<JwtEncodingC
         }
         String clientId = context.getRegisteredClient().getClientId();
         ExternalSystem system = systemRepository.findByExternalCode(clientId);
-        if (!roleUserRepository.hasActiveRoleInSystem(user.getId(), system.getId())) {
+        List<String> roles = roleUserRepository.findActiveSystemRoles(user.getId(), system.getId());
+        if (roles.isEmpty()) {
             throw new OAuth2AuthenticationException(OAuth2ErrorCodes.INVALID_GRANT);
         }
         if (OAuth2TokenType.ACCESS_TOKEN.equals(context.getTokenType())) {
             context.getJwsHeader().type("at+jwt");
             context.getClaims().claim("client_id", clientId)
                     .claim("org", system.getOrganization().getUuid().toString());
+            if (context.getAuthorizedScopes().contains(ROLES_SCOPE)) {
+                if (roles.size() > MAX_ROLES_IN_TOKEN) {
+                    context.getClaims().claim("roles_overflow", true);
+                } else {
+                    context.getClaims().claim("roles", roles);
+                }
+            }
         } else if (OidcParameterNames.ID_TOKEN.equals(context.getTokenType().getValue())) {
             context.getClaims().claims(claims -> {
                 if (context.getAuthorizedScopes().contains(OidcScopes.PROFILE)) {

@@ -59,7 +59,7 @@ class TokenClaimsTest {
 
     @BeforeEach
     void createClientAndUser() {
-        OAuthFixtures.createClient(jdbcTemplate, "CLAIMS", "PUBLIC", null, false, "openid profile email");
+        OAuthFixtures.createClient(jdbcTemplate, "CLAIMS", "PUBLIC", null, false, "openid profile email roles");
         userUuid = OAuthFixtures.createUserWithRole(jdbcTemplate, "claims.user", passwordService.hash(PASSWORD), "CLAIMS");
     }
 
@@ -130,6 +130,52 @@ class TokenClaimsTest {
         JWTClaimsSet idToken = login("openid")[1];
 
         assertThat(idToken.getClaims()).doesNotContainKeys("email", "name", "preferred_username");
+    }
+
+    // CA-F2-06.1, RN-F2-06.2: só os papéis ativos deste sistema, em ordem alfabética
+    @Test
+    void rolesScopeAddsActiveRolesOfThisSystemOnly() throws Exception {
+        OAuthFixtures.createClient(jdbcTemplate, "OTHER", "PUBLIC", null, false, "openid roles");
+        OAuthFixtures.grantNamedRole(jdbcTemplate, "claims.user", "CLAIMS", "CLAIMS.VIEWER");
+        OAuthFixtures.grantNamedRole(jdbcTemplate, "claims.user", "CLAIMS", "CLAIMS.EDITOR");
+        OAuthFixtures.grantNamedRole(jdbcTemplate, "claims.user", "CLAIMS", "CLAIMS.OLD");
+        OAuthFixtures.grantNamedRole(jdbcTemplate, "claims.user", "OTHER", "OTHER.ADMIN");
+        jdbcTemplate.update("UPDATE roles SET is_active = FALSE WHERE system_role = 'CLAIMS.OLD'");
+
+        JWTClaimsSet accessToken = login("openid roles")[0];
+
+        assertThat(accessToken.getStringListClaim("roles"))
+                .containsExactly("CLAIMS.EDITOR", "CLAIMS.USER.claims.user", "CLAIMS.VIEWER");
+        assertThat(accessToken.getClaims()).doesNotContainKey("roles_overflow");
+    }
+
+    // CA-F2-06.2
+    @Test
+    void withoutRolesScopeThereIsNoRolesClaim() throws Exception {
+        JWTClaimsSet accessToken = login("openid profile")[0];
+
+        assertThat(accessToken.getClaims()).doesNotContainKeys("roles", "roles_overflow");
+    }
+
+    // CA-F2-06.4, RN-F2-06.4
+    @Test
+    void idTokenNeverCarriesRoles() throws Exception {
+        JWTClaimsSet idToken = login("openid roles")[1];
+
+        assertThat(idToken.getClaims()).doesNotContainKeys("roles", "roles_overflow");
+    }
+
+    // RN-F2-06.5: acima de 50 papéis o token só avisa, e a lista fica no /userinfo
+    @Test
+    void moreThanFiftyRolesSetsOverflow() throws Exception {
+        for (int i = 1; i <= 50; i++) {
+            OAuthFixtures.grantNamedRole(jdbcTemplate, "claims.user", "CLAIMS", "CLAIMS.ROLE." + i);
+        }
+
+        JWTClaimsSet accessToken = login("openid roles")[0];
+
+        assertEquals(Boolean.TRUE, accessToken.getBooleanClaim("roles_overflow"));
+        assertThat(accessToken.getClaims()).doesNotContainKey("roles");
     }
 
     // CA-F1-05.4: uma biblioteca JWT padrão recusa o token 16 minutos depois

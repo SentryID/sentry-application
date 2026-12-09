@@ -70,6 +70,18 @@ public final class OAuthFixtures {
                 WHERE r.system_role = ? AND u.username = ?""", code + ".USER." + username, username);
     }
 
+    /** Dá ao usuário o papel {@code systemRole}, ativo, no sistema {@code code} (F2-06). */
+    public static void grantNamedRole(JdbcTemplate jdbc, String username, String code, String systemRole) {
+        jdbc.update("""
+                INSERT INTO roles (id_system, id_organization, system_role, uuid, is_active, is_deleted)
+                SELECT id_system, id_organization, ?, gen_random_uuid(), TRUE, FALSE FROM systems WHERE external_code = ?""",
+                systemRole, code);
+        jdbc.update("""
+                INSERT INTO role_users (id_role, id_user, is_active, is_deleted)
+                SELECT r.id_role, u.id_user, TRUE, FALSE FROM roles r, users u
+                WHERE r.system_role = ? AND u.username = ?""", systemRole, username);
+    }
+
     /** Remove, para testes sem transação, tudo o que os fixtures criaram para estes sistemas e usuários. */
     public static void cleanUp(JdbcTemplate jdbc, List<String> codes, List<String> usernames) {
         for (String code : codes) {

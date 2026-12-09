@@ -3,6 +3,7 @@ package dev.sentry.auth.oauth;
 import static dev.sentry.auth.OAuthFixtures.CODE_VERIFIER;
 import static dev.sentry.auth.OAuthFixtures.PASSWORD;
 import static dev.sentry.auth.OAuthFixtures.authorizeUrl;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -47,7 +48,7 @@ class UserInfoTest {
 
     @BeforeEach
     void createClientAndUser() {
-        OAuthFixtures.createClient(jdbcTemplate, "INFO", "PUBLIC", null, false, "openid profile email");
+        OAuthFixtures.createClient(jdbcTemplate, "INFO", "PUBLIC", null, false, "openid profile email roles");
         userUuid = OAuthFixtures.createUserWithRole(jdbcTemplate, "info.user", passwordService.hash(PASSWORD), "INFO");
     }
 
@@ -95,6 +96,32 @@ class UserInfoTest {
         entityManager.clear();
 
         userInfo(token).andExpect(jsonPath("$.name").value("Nome Novo"));
+    }
+
+    // RN-F2-06.3
+    @Test
+    void rolesScopeReturnsRolesOfThisSystem() throws Exception {
+        OAuthFixtures.grantNamedRole(jdbcTemplate, "info.user", "INFO", "INFO.ADMIN");
+
+        userInfo(accessToken("openid roles"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.roles", contains("INFO.ADMIN", "INFO.USER.info.user")));
+    }
+
+    @Test
+    void withoutRolesScopeThereIsNoRoles() throws Exception {
+        userInfo(accessToken("openid profile")).andExpect(jsonPath("$.roles").doesNotExist());
+    }
+
+    // CA-F2-06.3 (parte): papel desativado depois do login some do /userinfo na hora
+    @Test
+    void roleDeactivatedAfterLoginIsNotReturned() throws Exception {
+        OAuthFixtures.grantNamedRole(jdbcTemplate, "info.user", "INFO", "INFO.ADMIN");
+        String token = accessToken("openid roles");
+        jdbcTemplate.update("UPDATE roles SET is_active = FALSE WHERE system_role = 'INFO.ADMIN'");
+        entityManager.clear();
+
+        userInfo(token).andExpect(jsonPath("$.roles", contains("INFO.USER.info.user")));
     }
 
     // RN-F1-08.4

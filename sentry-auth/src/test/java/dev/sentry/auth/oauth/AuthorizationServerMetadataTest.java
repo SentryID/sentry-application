@@ -51,7 +51,9 @@ class AuthorizationServerMetadataTest {
                 .andExpect(jsonPath("$.code_challenge_methods_supported", contains("S256")))
                 .andExpect(jsonPath("$.grant_types_supported", containsInAnyOrder("authorization_code", "refresh_token")))
                 .andExpect(jsonPath("$.id_token_signing_alg_values_supported", contains("RS256")))
-                .andExpect(jsonPath("$.scopes_supported", contains("openid")));
+                // RN-F2-06.1
+                .andExpect(jsonPath("$.scopes_supported",
+                        containsInAnyOrder("openid", "profile", "email", "offline_access", "roles")));
     }
 
     // RN-F1-07.2, RN-F1-07.6

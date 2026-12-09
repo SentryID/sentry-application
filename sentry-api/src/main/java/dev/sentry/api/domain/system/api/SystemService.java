@@ -11,7 +11,6 @@ import java.net.URISyntaxException;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.List;
-import java.util.Set;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -20,7 +19,8 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class SystemService {
 
-    private static final Set<String> ALLOWED_SCOPES = Set.of("openid", "profile", "email", "offline_access");
+    /** Escopos aceitos no cadastro e anunciados na descoberta (RN-F1-01.6, RN-F2-06.1). */
+    public static final List<String> ALLOWED_SCOPES = List.of("openid", "profile", "email", "offline_access", "roles");
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final SystemRepository systemRepository;
@@ -130,7 +130,7 @@ public class SystemService {
         return secret;
     }
 
-    // RN-F1-01.6
+    // RN-F1-01.6, RN-F2-06.1
     private static void validateScopes(String scopes) {
         if (scopes == null || scopes.isBlank()) {
             return;
@@ -138,7 +138,7 @@ public class SystemService {
         for (String scope : scopes.trim().split("\\s+")) {
             if (!ALLOWED_SCOPES.contains(scope)) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Escopo não permitido: " + scope + ". Use openid, profile, email ou offline_access");
+                        "Escopo não permitido: " + scope + ". Use openid, profile, email, offline_access ou roles");
             }
         }
     }

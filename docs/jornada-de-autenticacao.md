@@ -114,7 +114,7 @@ Host: auth.exemplo.com
   "grant_types_supported": ["authorization_code", "refresh_token"],
   "code_challenge_methods_supported": ["S256"],
   "id_token_signing_alg_values_supported": ["RS256"],
-  "scopes_supported": ["openid"]
+  "scopes_supported": ["openid", "profile", "email", "offline_access", "roles"]
 }
 ```
 

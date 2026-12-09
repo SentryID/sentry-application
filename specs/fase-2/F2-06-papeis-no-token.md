@@ -30,5 +30,5 @@ Na Fase 1 o token só diz quem é o usuário (RN-F1-05.8): cada sistema descobre
 
 ## Questões em aberto
 
-- Usar o `system_role` ou o `external_role` no claim? Recomendado: `system_role`, que é o nome que o próprio sistema cadastrou; o `external_role` fica para integrações com diretórios externos.
+- ~~Usar o `system_role` ou o `external_role` no claim?~~ Decidido: `system_role`, que é o nome que o próprio sistema cadastrou; o `external_role` fica para integrações com diretórios externos.
 - Introspecção de token (RFC 7662) para sistemas que preferem consultar a ler o JWT? Recomendado: não na Fase 2; o `/userinfo` cobre a consulta atualizada.

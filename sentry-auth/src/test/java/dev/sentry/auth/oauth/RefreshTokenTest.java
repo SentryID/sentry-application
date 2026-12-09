@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.nimbusds.jwt.SignedJWT;
 import dev.sentry.api.security.password.PasswordService;
 import dev.sentry.auth.OAuthFixtures;
 import dev.sentry.auth.PkceFlow;
@@ -50,7 +51,7 @@ class RefreshTokenTest {
     @BeforeEach
     void createClientsAndUser() {
         OAuthFixtures.createClient(jdbcTemplate, "REF_A", "CONFIDENTIAL", passwordService.hash(SECRET_A), false,
-                "openid profile offline_access");
+                "openid profile offline_access roles");
         OAuthFixtures.createClient(jdbcTemplate, "REF_B", "CONFIDENTIAL", passwordService.hash(SECRET_B), false,
                 "openid offline_access");
         OAuthFixtures.createUserWithRole(jdbcTemplate, "refresh.user", passwordService.hash(PASSWORD), "REF_A");
@@ -122,6 +123,21 @@ class RefreshTokenTest {
         entityManager.clear();
 
         expectInvalidGrant("REF_A", SECRET_A, refreshToken);
+    }
+
+    // CA-F2-06.3 (parte): papel desativado depois do login não vai no token do próximo refresh
+    @Test
+    void refreshDropsRoleDeactivatedAfterLogin() throws Exception {
+        OAuthFixtures.grantNamedRole(jdbcTemplate, "refresh.user", "REF_A", "REF_A.EDITOR");
+        String refreshToken = PkceFlow.json(loginAndExchange("openid offline_access roles"), "$.refresh_token");
+        jdbcTemplate.update("UPDATE roles SET is_active = FALSE WHERE system_role = 'REF_A.EDITOR'");
+        entityManager.clear();
+
+        String accessToken = PkceFlow.json(PkceFlow.refresh(mockMvc, "REF_A", SECRET_A, refreshToken)
+                .andExpect(status().isOk()), "$.access_token");
+
+        assertThat(SignedJWT.parse(accessToken).getJWTClaimsSet().getStringListClaim("roles"))
+                .containsExactly("REF_A.USER.refresh.user");
     }
 
     // RN-F1-06.6: sistema desativado deixa de ser cliente

@@ -1,5 +1,6 @@
 package dev.sentry.auth.oauth;
 
+import dev.sentry.api.domain.system.api.SystemService;
 import dev.sentry.auth.session.PromptLoginFilter;
 import dev.sentry.auth.session.SsoLogout;
 import jakarta.servlet.FilterChain;
@@ -66,11 +67,13 @@ public class AuthorizationServerConfiguration {
                         .authorizationServerMetadataEndpoint(metadata -> metadata.authorizationServerMetadataCustomizer(
                                 builder -> builder
                                         .grantTypes(types -> types.retainAll(GRANT_TYPES))
+                                        .scopes(AuthorizationServerConfiguration::supportedScopes)
                                         .tokenEndpointAuthenticationMethods(methods -> methods.retainAll(CLIENT_AUTH_METHODS))))
                         .oidc(oidc -> oidc
                                 .providerConfigurationEndpoint(provider -> provider.providerConfigurationCustomizer(
                                         builder -> builder
                                                 .grantTypes(types -> types.retainAll(GRANT_TYPES))
+                                                .scopes(AuthorizationServerConfiguration::supportedScopes)
                                                 .tokenEndpointAuthenticationMethods(
                                                         methods -> methods.retainAll(CLIENT_AUTH_METHODS))))
                                 .userInfoEndpoint(userInfo -> userInfo
@@ -153,6 +156,12 @@ public class AuthorizationServerConfiguration {
         OAuth2TokenGenerator<OAuth2RefreshToken> offlineAccessOnly = context ->
                 context.getAuthorizedScopes().contains(OFFLINE_ACCESS) ? refreshTokenGenerator.generate(context) : null;
         return new DelegatingOAuth2TokenGenerator(jwtGenerator, offlineAccessOnly);
+    }
+
+    // RN-F2-06.1: a descoberta anuncia os mesmos escopos aceitos no cadastro de sistemas
+    private static void supportedScopes(List<String> scopes) {
+        scopes.clear();
+        scopes.addAll(SystemService.ALLOWED_SCOPES);
     }
 
     // RN-F1-08.4: erros do /userinfo com o status e o WWW-Authenticate do RFC 6750

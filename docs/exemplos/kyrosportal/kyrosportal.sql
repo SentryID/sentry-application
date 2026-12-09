@@ -17,12 +17,16 @@ ON CONFLICT (external_code) DO NOTHING;
 --    direto, F1-11). A URI de LOGIN habilita também o fluxo PKCE pela tela de login.
 INSERT INTO systems (id_organization, external_code, description, url, scopes, client_type, client_secret_hash,
                      is_trusted, uuid, is_active, is_deleted, created_by, created_at, updated_by, updated_at)
-SELECT id_organization, 'KYROSPORTAL', 'Portal Kyros', 'http://localhost:4200', 'openid profile email offline_access',
+SELECT id_organization, 'KYROSPORTAL', 'Portal Kyros', 'http://localhost:4200', 'openid profile email offline_access roles',
        'CONFIDENTIAL',
        '{argon2}$argon2id$v=19$m=19456,t=2,p=1$hnTm0V9TwWYPGpGxEk9GNw$OAfHdW4oggIcCoJ1U5pRx2ZuBCi2yS3Ybhp8GaMcVv8',
        TRUE, gen_random_uuid(), TRUE, FALSE, 'simulacao', now(), 'simulacao', now()
 FROM organizations WHERE external_code = 'KYROS'
 ON CONFLICT (external_code) DO NOTHING;
+
+-- Banco que já tinha o sistema antes do escopo roles (F2-06): libera o escopo
+UPDATE systems SET scopes = 'openid profile email offline_access roles'
+WHERE external_code = 'KYROSPORTAL' AND scopes NOT LIKE '%roles%';
 
 INSERT INTO system_redirect_uris (id_system, uri, uri_type)
 SELECT id_system, 'http://localhost:4200/callback', 'LOGIN' FROM systems WHERE external_code = 'KYROSPORTAL'

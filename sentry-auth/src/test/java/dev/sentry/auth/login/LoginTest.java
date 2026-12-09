@@ -60,7 +60,7 @@ class LoginTest {
     void createClientsAndUser() {
         OAuthFixtures.cleanUp(jdbcTemplate, CLIENTS, USERS);
         OAuthFixtures.createClient(jdbcTemplate, "DIR_TRUSTED", "CONFIDENTIAL", passwordService.hash(SECRET), true,
-                "openid profile email offline_access");
+                "openid profile email offline_access roles");
         OAuthFixtures.createClient(jdbcTemplate, "DIR_PLAIN", "CONFIDENTIAL", passwordService.hash(SECRET), false,
                 "openid profile");
         OAuthFixtures.createClient(jdbcTemplate, "DIR_PUB", "PUBLIC", null, true, "openid profile");
@@ -82,6 +82,16 @@ class LoginTest {
         return mockMvc.perform(post("/api/v1/auth/login").with(httpBasic(clientId, secret))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"username\": \"direct.user\", \"password\": \"" + password + "\"" + scopeField + "}"));
+    }
+
+    // RN-F2-06.2: o login direto emite o mesmo claim roles do fluxo PKCE
+    @Test
+    void rolesScopeAddsRolesToAccessToken() throws Exception {
+        String accessToken = PkceFlow.json(directLogin("DIR_TRUSTED", SECRET, PASSWORD, "openid roles")
+                .andExpect(status().isOk()), "$.access_token");
+
+        assertThat(SignedJWT.parse(accessToken).getJWTClaimsSet().getStringListClaim("roles"))
+                .containsExactly("DIR_TRUSTED.USER.direct.user");
     }
 
     private void assertValidJwt(String token) throws Exception {
